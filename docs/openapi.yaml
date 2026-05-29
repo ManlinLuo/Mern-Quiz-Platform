@@ -1,0 +1,1064 @@
+openapi: 3.0.3
+info:
+  title: Quiz App API
+  version: 1.0.0
+  description: |
+    OpenAPI specification for the Quiz App backend.
+
+    The API uses a consistent JSON envelope:
+    - Success: `{ "success": true, "data": ... }`
+    - Error: `{ "success": false, "error": "message" }`
+servers:
+  - url: http://localhost:5000
+    description: Local development server
+tags:
+  - name: Health
+  - name: Auth
+  - name: Quiz
+  - name: Scores
+  - name: Leaderboard
+  - name: Admin
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    BadRequest:
+      description: Validation or request error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Unauthorized:
+      description: Missing or invalid authentication token
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Forbidden:
+      description: Authenticated user does not have permission
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    NotFound:
+      description: Requested resource was not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Conflict:
+      description: Conflict with current server state
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+  schemas:
+    ErrorEnvelope:
+      type: object
+      required:
+        - success
+        - error
+      properties:
+        success:
+          type: boolean
+          enum: [false]
+        error:
+          type: string
+
+    Role:
+      type: string
+      enum: [player, admin]
+
+    User:
+      type: object
+      required:
+        - id
+        - username
+        - role
+      properties:
+        id:
+          type: string
+          example: 6643f2ba3fd7b6ab9a0ef201
+        username:
+          type: string
+          example: alice
+        role:
+          $ref: '#/components/schemas/Role'
+
+    ApiRootData:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          example: API running
+
+    ApiRootResponse:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/ApiRootData'
+
+    HealthData:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          example: ok
+
+    HealthResponse:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/HealthData'
+
+    RegisterRequest:
+      type: object
+      required:
+        - username
+        - password
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 30
+          example: alice
+        password:
+          type: string
+          minLength: 6
+          example: secret123
+
+    LoginRequest:
+      type: object
+      required:
+        - username
+        - password
+      properties:
+        username:
+          type: string
+          example: alice
+        password:
+          type: string
+          example: secret123
+
+    AuthResponseData:
+      type: object
+      required:
+        - token
+        - user
+      properties:
+        token:
+          type: string
+          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+        user:
+          $ref: '#/components/schemas/User'
+
+    AuthResponse:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/AuthResponseData'
+
+    MeResponse:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/User'
+
+    CategoriesData:
+      type: object
+      required:
+        - categories
+      properties:
+        categories:
+          type: array
+          items:
+            type: string
+          example: [Geography, Science, History]
+
+    CategoriesResponse:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/CategoriesData'
+
+    PublicQuestion:
+      type: object
+      required:
+        - id
+        - text
+        - options
+        - category
+      properties:
+        id:
+          type: string
+          example: 6643f2ba3fd7b6ab9a0ef301
+        text:
+          type: string
+          example: What is the capital of Japan?
+        options:
+          type: array
+          minItems: 4
+          maxItems: 4
+          items:
+            type: string
+          example: [Seoul, Tokyo, Beijing, Bangkok]
+        category:
+          type: string
+          example: Geography
+
+    QuizStartRequest:
+      type: object
+      required:
+        - category
+      properties:
+        category:
+          type: string
+          example: Geography
+
+    QuizStartData:
+      type: object
+      required:
+        - category
+        - total
+        - questions
+      properties:
+        category:
+          type: string
+          example: Geography
+        total:
+          type: integer
+          minimum: 6
+          maximum: 10
+          example: 6
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicQuestion'
+
+    QuizStartResponse:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/QuizStartData'
+
+    QuizAnswerInput:
+      type: object
+      required:
+        - questionId
+        - selectedAnswer
+      properties:
+        questionId:
+          type: string
+          example: 6643f2ba3fd7b6ab9a0ef301
+        selectedAnswer:
+          type: integer
+          minimum: 0
+          maximum: 3
+          example: 1
+
+    QuizSubmitRequest:
+      type: object
+      required:
+        - category
+        - answers
+      properties:
+        category:
+          type: string
+          example: Geography
+        answers:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/QuizAnswerInput'
+
+    QuizScoredAnswer:
+      type: object
+      required:
+        - questionId
+        - selectedAnswer
+        - isCorrect
+      properties:
+        questionId:
+          type: string
+          example: 6643f2ba3fd7b6ab9a0ef301
+        selectedAnswer:
+          type: integer
+          minimum: 0
+          maximum: 3
+          example: 1
+        isCorrect:
+          type: boolean
+          example: true
+
+    QuizSubmitData:
+      type: object
+      required:
+        - id
+        - category
+        - score
+        - total
+        - answers
+      properties:
+        id:
+          type: string
+          example: 6643f2ba3fd7b6ab9a0ef401
+        category:
+          type: string
+          example: Geography
+        score:
+          type: integer
+          minimum: 0
+          example: 5
+        total:
+          type: integer
+          minimum: 1
+          example: 6
+        answers:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuizScoredAnswer'
+
+    QuizSubmitResponse:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/QuizSubmitData'
+
+    QuestionReference:
+      type: object
+      required:
+        - _id
+        - text
+        - options
+        - category
+      properties:
+        _id:
+          type: string
+          example: 6643f2ba3fd7b6ab9a0ef301
+        text:
+          type: string
+          example: What is the capital of Japan?
+        options:
+          type: array
+          items:
+            type: string
+        category:
+          type: string
+          example: Geography
+
+    ScoreAnswer:
+      type: object
+      required:
+        - questionId
+        - selectedAnswer
+        - isCorrect
+      properties:
+        questionId:
+          $ref: '#/components/schemas/QuestionReference'
+        selectedAnswer:
+          type: integer
+          example: 1
+        isCorrect:
+          type: boolean
+          example: true
+
+    ScoreRecord:
+      type: object
+      required:
+        - id
+        - category
+        - score
+        - total
+        - answers
+        - createdAt
+      properties:
+        id:
+          type: string
+          example: 6643f2ba3fd7b6ab9a0ef401
+        category:
+          type: string
+          example: Geography
+        score:
+          type: integer
+          example: 5
+        total:
+          type: integer
+          example: 6
+        answers:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScoreAnswer'
+        createdAt:
+          type: string
+          format: date-time
+
+    ScoresData:
+      type: object
+      required:
+        - scores
+      properties:
+        scores:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScoreRecord'
+
+    ScoresResponse:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/ScoresData'
+
+    LeaderboardEntry:
+      type: object
+      required:
+        - userId
+        - username
+        - score
+      properties:
+        userId:
+          type: string
+          example: 6643f2ba3fd7b6ab9a0ef201
+        username:
+          type: string
+          example: alice
+        score:
+          type: integer
+          example: 8
+
+    CategoryLeaderboard:
+      type: object
+      required:
+        - category
+        - entries
+      properties:
+        category:
+          type: string
+          example: Science
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/LeaderboardEntry'
+
+    LeaderboardData:
+      type: object
+      required:
+        - leaderboards
+      properties:
+        leaderboards:
+          type: array
+          items:
+            $ref: '#/components/schemas/CategoryLeaderboard'
+
+    LeaderboardResponse:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/LeaderboardData'
+
+    AdminPingData:
+      type: object
+      required:
+        - status
+        - message
+        - user
+      properties:
+        status:
+          type: string
+          example: ok
+        message:
+          type: string
+          example: Admin route reachable
+        user:
+          $ref: '#/components/schemas/User'
+
+    AdminPingResponse:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/AdminPingData'
+
+    AdminQuestionInput:
+      type: object
+      required:
+        - text
+        - options
+        - correctAnswer
+        - category
+      properties:
+        text:
+          type: string
+          example: What is the capital of Japan?
+        options:
+          type: array
+          minItems: 4
+          maxItems: 4
+          items:
+            type: string
+          example: [Seoul, Tokyo, Beijing, Bangkok]
+        correctAnswer:
+          type: integer
+          minimum: 0
+          maximum: 3
+          example: 1
+        category:
+          type: string
+          example: Geography
+        isActive:
+          type: boolean
+          default: true
+
+    AdminQuestion:
+      allOf:
+        - $ref: '#/components/schemas/AdminQuestionInput'
+        - type: object
+          required:
+            - id
+            - createdAt
+            - updatedAt
+          properties:
+            id:
+              type: string
+              example: 6643f2ba3fd7b6ab9a0ef301
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
+
+    AdminQuestionResponse:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/AdminQuestion'
+
+    AdminQuestionsData:
+      type: object
+      required:
+        - questions
+      properties:
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminQuestion'
+
+    AdminQuestionsResponse:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/AdminQuestionsData'
+
+    AdminBulkImportRequest:
+      type: object
+      required:
+        - questions
+      properties:
+        questions:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/AdminQuestionInput'
+
+    AdminBulkImportData:
+      type: object
+      required:
+        - createdCount
+        - questions
+      properties:
+        createdCount:
+          type: integer
+          example: 2
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminQuestion'
+
+    AdminBulkImportResponse:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/AdminBulkImportData'
+
+    DeleteResult:
+      type: object
+      required:
+        - id
+        - deleted
+      properties:
+        id:
+          type: string
+          example: 6643f2ba3fd7b6ab9a0ef301
+        deleted:
+          type: boolean
+          enum: [true]
+
+    DeleteResponse:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/DeleteResult'
+paths:
+  /:
+    get:
+      tags: [Health]
+      summary: Get API root status
+      responses:
+        '200':
+          description: Backend root is reachable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiRootResponse'
+
+  /api/health:
+    get:
+      tags: [Health]
+      summary: Get health check
+      responses:
+        '200':
+          description: Service health check
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  /api/auth/register:
+    post:
+      tags: [Auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: User registered successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      summary: Log in with username and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login succeeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/auth/me:
+    get:
+      tags: [Auth]
+      summary: Get current authenticated user
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Current user info
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/quiz/categories:
+    get:
+      tags: [Quiz]
+      summary: List active quiz categories
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Available categories
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoriesResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/quiz/start:
+    post:
+      tags: [Quiz]
+      summary: Start a quiz for a category
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuizStartRequest'
+      responses:
+        '200':
+          description: Quiz questions selected and returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuizStartResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/quiz/submit:
+    post:
+      tags: [Quiz]
+      summary: Submit quiz answers and get a score
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuizSubmitRequest'
+      responses:
+        '201':
+          description: Quiz submission stored successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuizSubmitResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/scores/me:
+    get:
+      tags: [Scores]
+      summary: Get quiz history for the current user
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Quiz history returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScoresResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/leaderboard:
+    get:
+      tags: [Leaderboard]
+      summary: Get per-category leaderboards using each user's best score in that category
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Leaderboard returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaderboardResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/admin/ping:
+    get:
+      tags: [Admin]
+      summary: Verify admin access
+      description: Requires a valid JWT for a user whose role is `admin`.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Admin route is reachable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPingResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/admin/questions:
+    get:
+      tags: [Admin]
+      summary: List admin questions
+      description: Returns the full question bank, with optional category and active-state filters.
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: category
+          schema:
+            type: string
+          required: false
+          description: Filter questions by category
+        - in: query
+          name: isActive
+          schema:
+            type: boolean
+          required: false
+          description: Filter questions by active state
+      responses:
+        '200':
+          description: Question list returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminQuestionsResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Admin]
+      summary: Create an admin question
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminQuestionInput'
+      responses:
+        '201':
+          description: Question created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminQuestionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/admin/questions/import:
+    post:
+      tags: [Admin]
+      summary: Bulk import questions
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminBulkImportRequest'
+      responses:
+        '201':
+          description: Questions imported successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminBulkImportResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/admin/questions/{id}:
+    put:
+      tags: [Admin]
+      summary: Update an existing question
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+          description: MongoDB question id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminQuestionInput'
+      responses:
+        '200':
+          description: Question updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminQuestionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Admin]
+      summary: Delete a question
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+          description: MongoDB question id
+      responses:
+        '200':
+          description: Question deleted successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/admin/questions/{id}/toggle:
+    patch:
+      tags: [Admin]
+      summary: Toggle question active status
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+          description: MongoDB question id
+      responses:
+        '200':
+          description: Question active status toggled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminQuestionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
